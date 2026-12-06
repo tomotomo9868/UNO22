@@ -482,6 +482,13 @@
     border: 2.5px solid #fff;
   }
 
+  .card-alldiscard .card-oval {
+    background: radial-gradient(circle, #0f172a 24%, transparent 26%),
+      conic-gradient(#ef4444 0deg 90deg, #3b82f6 90deg 180deg, #eab308 180deg 270deg, #22c55e 270deg 360deg);
+    border: 3px solid #38bdf8;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+  }
+
   .card-center-val {
     position: relative;
     z-index: 2;
@@ -510,6 +517,15 @@
     color: #fef08a;
     background: #991b1b;
     border-color: #fde047;
+  }
+
+  .card-alldiscard .card-center-val {
+    font-size: 13px;
+    color: #e0f2fe;
+    background: #0369a1;
+    border-color: #7dd3fc;
+    line-height: 1.1;
+    text-align: center;
   }
 
   .card-corner {
@@ -817,7 +833,7 @@
         <span class="uno-pill">UNO!</span>
         <div class="title-text">
           <h1>4-PLAYER EXTREME EDITION</h1>
-          <p>全116枚・+8＆ルーレット＆UNO忘れ20枚</p>
+          <p>全120枚・全捨て＆+8＆ルーレット＆UNO忘れ20枚</p>
         </div>
       </div>
       <div style="display:flex; gap:5px;">
@@ -903,10 +919,10 @@
     <h2 id="colorModalTitle">色を選択してください</h2>
     <p id="colorModalDesc">次に場に出せる色を指定します。</p>
     <div class="color-grid">
-      <button class="color-choice-btn" style="background:#dc2626;" onclick="selectWildColor('red')">赤 (RED)</button>
-      <button class="color-choice-btn" style="background:#2563eb;" onclick="selectWildColor('blue')">青 (BLUE)</button>
-      <button class="color-choice-btn" style="background:#16a34a;" onclick="selectWildColor('green')">緑 (GREEN)</button>
-      <button class="color-choice-btn" style="background:#eab308; color:#0f172a;" onclick="selectWildColor('yellow')">黄 (YELLOW)</button>
+      <button class="color-choice-btn" id="colorBtnRed" style="background:#dc2626;" onclick="selectWildColor('red')">赤 (RED)</button>
+      <button class="color-choice-btn" id="colorBtnBlue" style="background:#2563eb;" onclick="selectWildColor('blue')">青 (BLUE)</button>
+      <button class="color-choice-btn" id="colorBtnGreen" style="background:#16a34a;" onclick="selectWildColor('green')">緑 (GREEN)</button>
+      <button class="color-choice-btn" id="colorBtnYellow" style="background:#eab308; color:#0f172a;" onclick="selectWildColor('yellow')">黄 (YELLOW)</button>
     </div>
   </div>
 </div>
@@ -929,6 +945,7 @@
   <div class="modal-box" style="max-width:420px;">
     <h2>📜 特別ルール＆新カードガイド</h2>
     <ul class="rules-list">
+      <li><strong>ワイルド全捨て（ALL）</strong>：4枚収録。出した人が好きな色を1つ指定すると、<strong>自分の手札にあるその色のカードをすべて一気に捨てられます！</strong>（残りが0枚になれば即勝利！）</li>
       <li><strong>ワイルドドロー8（+8）</strong>：4枚収録。出した人が好きな色を指定し、次のプレイヤーは<strong>8枚ドロー</strong>＆ターン休みになります（ドロー累積ON時は+2/+4/+8で重ね返し可能！）。</li>
       <li><strong>ワイルドカラールーレット</strong>：4枚収録。出した人が好きな色を指定し、次のプレイヤーは<strong>その色のカードを引くまで</strong>山札から引き続けます（ワイルドカードでは止まりません）。</li>
       <li><strong>UNO言い忘れペナルティ（+20枚）</strong>：手札が残り1枚になった瞬間に <strong>「UNO!」</strong> を押さないと、ペナルティで<strong>20枚ドロー</strong>になります。CPUが言い忘れた時は「指摘！(+20)」ボタンで20枚引かせられます！</li>
@@ -1016,6 +1033,12 @@ function sfxSpecialPenalty() {
   playTone(165, 'sawtooth', 0.28, 0.12, 0.18);
 }
 
+function sfxAllDiscard() {
+  [440, 554.37, 659.25, 880, 1174.66].forEach((freq, idx) => {
+    playTone(freq, 'triangle', 0.14, idx * 0.045, 0.18);
+  });
+}
+
 function sfxUnoFanfare() {
   // Grand Brass + Arpeggio Fanfare
   const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
@@ -1055,6 +1078,7 @@ function createDeck() {
     newDeck.push({ id: idCounter++, color: 'wild', value: 'wild4', type: 'wild', points: 50 });
     newDeck.push({ id: idCounter++, color: 'wild', value: 'wild8', type: 'wild', points: 80 });
     newDeck.push({ id: idCounter++, color: 'wild', value: 'roulette', type: 'wild', points: 60 });
+    newDeck.push({ id: idCounter++, color: 'wild', value: 'alldiscard', type: 'wild', points: 70 });
   }
   return shuffle(newDeck);
 }
@@ -1158,6 +1182,7 @@ function getCardDisplay(card) {
   if (card.value === 'wild4') return { center: '+4', corner: '+4', cls: 'card-wild' };
   if (card.value === 'wild8') return { center: '+8', corner: '+8', cls: 'card-wild card-wild-d8' };
   if (card.value === 'roulette') return { center: '🎡', corner: '🎨', cls: 'card-wild card-roulette' };
+  if (card.value === 'alldiscard') return { center: 'ALL<br>全捨て', corner: 'ALL', cls: 'card-wild card-alldiscard' };
   return { center: card.value, corner: card.value, cls: `card-${card.color}` };
 }
 
@@ -1395,9 +1420,26 @@ function executePlayCard(playerIdx, cardId) {
     if (player.isHuman) {
       pendingWildCard = card;
       isBusy = true;
+      const isAllDiscard = card.value === 'alldiscard';
       document.getElementById('colorModalTitle').textContent =
+        isAllDiscard ? '🌪️ 一気に捨てる色を選択！' :
         card.value === 'roulette' ? '🎡 ルーレットの指定色を選択！' :
         card.value === 'wild8' ? '💥 ワイルドドロー8の色を選択！' : '🎨 変更する色を選択';
+      document.getElementById('colorModalDesc').textContent =
+        isAllDiscard ? '選んだ色の手札をすべて場札に捨てられます！' : '次に場に出せる色を指定します。';
+
+      const colorBtnMeta = [
+        { key: 'red', id: 'colorBtnRed', label: '赤 (RED)' },
+        { key: 'blue', id: 'colorBtnBlue', label: '青 (BLUE)' },
+        { key: 'green', id: 'colorBtnGreen', label: '緑 (GREEN)' },
+        { key: 'yellow', id: 'colorBtnYellow', label: '黄 (YELLOW)' }
+      ];
+      colorBtnMeta.forEach(item => {
+        const cnt = player.hand.filter(c => c.color === item.key).length;
+        const btnEl = document.getElementById(item.id);
+        btnEl.textContent = isAllDiscard ? `${item.label}（${cnt}枚捨てる）` : item.label;
+      });
+
       document.getElementById('colorModal').classList.add('open');
       renderAll();
       return;
@@ -1468,6 +1510,40 @@ async function applyCardEffectAndAdvance(playerIdx, card, chosenColor) {
   if (card.value === 'roulette') {
     const targetIdx = getNextIndex(1);
     await runColorRoulette(actor, players[targetIdx], chosenColor);
+    return;
+  }
+
+  if (card.value === 'alldiscard') {
+    const matching = actor.hand.filter(c => c.color === chosenColor);
+    if (matching.length > 0) {
+      actor.hand = actor.hand.filter(c => c.color !== chosenColor);
+      // Keep the Wild All Discard card on top of the discard pile
+      const topWild = discardPile.pop();
+      discardPile.push(...matching, topWild);
+    }
+    sfxAllDiscard();
+
+    if (actor.hand.length === 0) {
+      setMessage(`🌪️ ${actor.name} がワイルド全捨て（${COLOR_LABELS[chosenColor]} ${matching.length}枚）で手札をすべて出し切った！`);
+      finishGame(playerIdx);
+      return;
+    }
+
+    if (actor.hand.length === 1) {
+      actor.unoCalled = false;
+      actor.canCatch = true;
+      setupUnoTimer(playerIdx);
+    } else {
+      actor.unoCalled = false;
+      actor.canCatch = false;
+    }
+
+    const dumpText = matching.length > 0
+      ? `【${COLOR_LABELS[chosenColor]}】のカード ${matching.length}枚 を一気に全捨て！`
+      : `色を【${COLOR_LABELS[chosenColor]}】に変更！`;
+    setMessage(`🌪️ ${actor.name} がワイルド全捨て発動！${dumpText}`);
+    renderAll();
+    advanceTurn(1);
     return;
   }
 
@@ -1736,7 +1812,7 @@ function finishGame(winnerIdx) {
 function shareOnX() {
   const title = document.getElementById('resultTitle').textContent;
   const summary = document.getElementById('resultSummary').textContent;
-  const text = `【UNO! 4-PLAYER EXTREME】\n${title}\n${summary}\n（+8＆ルーレット＆UNO忘れ20枚ルール）\n#UNO`;
+  const text = `【UNO! 4-PLAYER EXTREME】\n${title}\n${summary}\n（全捨て＆+8＆ルーレット＆UNO忘れ20枚ルール）\n#UNO`;
   window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
 }
 
